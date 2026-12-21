@@ -41,6 +41,49 @@ Add a standard text segment to your local theme. Keep your theme's colors and st
 The absolute executable path avoids PATH ordering issues during shell initialization. Do not cache the text
 segment: the helper caches discovery and parsing but calculates the countdown at each prompt render.
 
+## Windows (PowerShell)
+
+Install Go 1.25 or later from [go.dev](https://go.dev/dl/) and make `go` available in your shell.
+From this repository, test and build a native Windows executable:
+
+```powershell
+go test ./...
+if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
+$binDir = Join-Path $env:LOCALAPPDATA 'Programs\codex-prompt'
+New-Item -ItemType Directory -Force $binDir | Out-Null
+go build -trimpath -o (Join-Path $binDir 'codex-prompt.exe') .
+if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+& (Join-Path $binDir 'codex-prompt.exe')
+```
+
+Add this segment to a local copy of your Oh My Posh theme, adapting colors and style to match:
+
+```json
+{
+  "type": "text",
+  "style": "plain",
+  "foreground": "#74AA9C",
+  "template": "{{ with cmd (printf \"%s/Programs/codex-prompt/codex-prompt.exe\" .Env.LOCALAPPDATA) }} {{ . }} {{ end }}"
+}
+```
+
+The template invokes the executable directly, including when the user directory contains spaces; no PATH
+change is required. Use `LOCALAPPDATA` rather than `HOME` on Windows, and keep the `.exe` extension.
+Do not cache the segment. If your profile loads a remote theme URL, save that theme locally first and
+point the existing `oh-my-posh init pwsh --config ... | Invoke-Expression` line at the modified local file.
+Back up your profile before editing it. Local theme copies do not automatically receive upstream theme changes.
+
+Open a new PowerShell window or reload your profile with `. $PROFILE`. For a direct rendering check:
+
+```powershell
+oh-my-posh print primary --config 'C:\path\to\your-theme.omp.json' --shell pwsh --plain
+```
+
+Codex data defaults to `%USERPROFILE%\.codex`; `CODEX_HOME` overrides it. The helper cache defaults to
+`%LOCALAPPDATA%\oh-my-posh-codex-prompt\v1`. An empty result is normal until local rollout files contain
+usable model or quota snapshots. A project model appears only for a matching session; quota can appear
+in other directories. Rebuild the executable after updating this repository.
+
 ## Behavior and options
 
 - `--codex-home DIR`: override `$CODEX_HOME`, which otherwise falls back to `~/.codex`. A leading `~/` is expanded.
